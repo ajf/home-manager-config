@@ -1,0 +1,94 @@
+From 7dc78c65622fbe5c766a204e0385bed21c3463d4 Mon Sep 17 00:00:00 2001
+From: Andrew Forgue <andrew@forgue.io>
+Date: Sun, 8 Nov 2026 12:32:38 -0800
+Subject: [PATCH] github: don't discard a page of repositories over a partial
+ GraphQL error
+
+`fetch_repositories` bails whenever the GraphQL response carries an
+`errors` array, before any of the filtering happens. That conflates a
+failed request with a partially-successful one.
+
+The query asks for `parent { url sshUrl }` on every node, to populate the
+upstream remote. For a fork whose upstream lives in an organization with
+SAML enforcement, GitHub returns FORBIDDEN for that one field and a
+complete `data` payload alongside it, with `parent: null` on the affected
+nodes. The repositories themselves are perfectly readable. Today the whole
+provider fails instead, and because the bail happens 30-odd lines before
+the include/exclude filters, there is no configuration that recovers:
+`exclude` cannot drop a repository that was never listed.
+
+A GraphQL error propagates to the nearest nullable parent and only nulls
+`data` outright when it cannot be contained by one, so `data.is_some()`
+distinguishes the two cases precisely. Keep bailing when `data` is absent;
+otherwise report the fields that were lost on stderr and carry on.
+Transport and auth failures are unaffected -- a bad token comes back as
+HTTP 401 and is already handled as a status code further up.
+
+`parse_repo` needs no change: it reads `parent` through `as_ref().map()`,
+so an errored upstream lands as `upstream: None`.
+
+Also stop unwrapping the nodes themselves. `nodes` is `[Repository]`, so a
+node is null when an error could not be contained in one of its nullable
+fields -- an error path ending at `nodes.N` rather than `nodes.N.parent`.
+That unwrap was unreachable only because the unconditional bail returned
+first; tolerating partial responses turns it into a panic. Skip null nodes
+instead, which is what the GitLab provider already does.
+
+This brings the GitHub provider in line with GitLab, which does not
+inspect `errors` at all and flattens its nodes.
+---
+ src/providers/github.rs | 22 ++++++++++++++++++----
+ 1 file changed, 18 insertions(+), 4 deletions(-)
+
+diff --git a/src/providers/github.rs b/src/providers/github.rs
+index f284007..d5042ac 100644
+--- a/src/providers/github.rs
++++ b/src/providers/github.rs
+@@ -231,6 +231,9 @@ impl Provider for GithubProvider {
+             let body = res.into_string()?;
+             let response_data: Response<repositories::ResponseData> = serde_json::from_str(&body)?;
+ 
++            // A GraphQL error only nulls `data` outright when no nullable parent
++            // could contain it, so a populated `data` still has a usable page.
++            let has_data = response_data.data.is_some();
+             if let Some(errors) = response_data.errors {
+                 let total_errors = errors.len();
+                 let combined_errors: Vec<_> = errors
+@@ -246,9 +249,18 @@ impl Provider for GithubProvider {
+                     })
+                     .collect();
+                 let combined_message = combined_errors.join("\n");
+-                bail!(
+-                    "Received {} errors. Errors:\n{}",
++                if !has_data {
++                    bail!(
++                        "Received {} errors. Errors:\n{}",
++                        total_errors,
++                        combined_message
++                    );
++                }
++                eprintln!(
++                    "{} {} unreadable field(s) skipped for {}:\n{}",
++                    style("warning:").yellow(),
+                     total_errors,
++                    style(self.name.to_lowercase()).green(),
+                     combined_message
+                 );
+             }
+@@ -263,9 +275,11 @@ impl Provider for GithubProvider {
+             repositories.extend(
+                 response_repositories
+                     .nodes
+-                    .unwrap()
++                    .unwrap_or_default()
+                     .iter()
+-                    .map(|r| r.as_ref().unwrap())
++                    // Skip repositories that have access limits on the token
++                    // (e.g. forked from SAML enforced orgs).
++                    .flatten()
+                     .filter(|r| !r.is_archived)
+                     .filter(|r| include_regex_set.is_match(&r.name_with_owner))
+                     .filter(|r| !exclude_regex_set.is_match(&r.name_with_owner))
+-- 
+2.54.0
+

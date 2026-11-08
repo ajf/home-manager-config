@@ -3,6 +3,17 @@
 let
   cfg = config.dotfiles.workspace;
   tomlFormat = pkgs.formats.toml { };
+
+  # Upstream aborts a provider on any GraphQL `errors` array, including a
+  # partial response whose `data` is intact. GitHub returns exactly that for a
+  # fork whose upstream sits in a SAML-enforced org: `parent` fails FORBIDDEN
+  # while the repo itself reads fine. Because the bail happens before the
+  # include/exclude filters run, no `exclude` can drop such a repo -- the whole
+  # provider becomes unlistable. The patch bails only when `data` is absent.
+  # Submitted upstream; drop this override once it lands.
+  git-workspace' = pkgs.git-workspace.overrideAttrs (old: {
+    patches = (old.patches or [ ]) ++ [ ../pkgs/git-workspace-saml-partial-errors.patch ];
+  });
 in
 {
   options.dotfiles.workspace = {
@@ -41,7 +52,7 @@ in
   };
 
   config = {
-    home.packages = [ pkgs.git-workspace ];
+    home.packages = [ git-workspace' ];
 
     home.sessionVariables.GIT_WORKSPACE =
       "${config.home.homeDirectory}/${cfg.root}";
@@ -60,5 +71,11 @@ in
         set -q GIT_WORKSPACE; or set -lx GIT_WORKSPACE "${config.home.homeDirectory}/${cfg.root}"
         GITHUB_TOKEN=(${cfg.tokenCommand}) command git-workspace $argv
       '';
+
+    # fzf project selector from the README; only useful where a workspace exists.
+    xdg.configFile."fish/functions/open-project.fish" =
+      lib.mkIf (cfg.providers != [ ]) {
+        source = ../config/fish/functions/open-project.fish;
+      };
   };
 }
