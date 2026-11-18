@@ -3,6 +3,7 @@
 # Cross-platform CLI tooling (mostly ported from the old .Brewfile).
 let
   cfg = config.dotfiles.task;
+  odf = pkgs.callPackage ../pkgs/odf.nix { };
 
   # Shipped as a store file rather than a heredoc so the activation script
   # stays trivial. Content is non-secret by construction: it is the
@@ -68,6 +69,7 @@ in
       zoxide
       yazi # TUI file manager
       rustup
+      odf # OIDC device-flow authentication; providers and tokens stay outside Nix
       taskwarrior3
       taskwarrior-tui
       tectonic
