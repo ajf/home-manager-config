@@ -39,8 +39,8 @@ hl.on("hyprland.start", function()
     if installed("signal-desktop") then
         after_tray("signal-desktop --start-in-tray")
     end
-    -- Tailscale tray. tailscaled's OperatorUser is andrew, so its menu can
-    -- bring the tunnel up and down without asking for root.
+    -- Tailscale tray. Local operator access lets its menu bring the tunnel
+    -- up and down without asking for root.
     -- Only where installed: dotfiles.tailscaleTray = false drops the package.
     if installed("tail-tray") then
         after_tray("tail-tray")
