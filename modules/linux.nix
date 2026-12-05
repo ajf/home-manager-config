@@ -140,14 +140,12 @@ lib.mkMerge [
       kdePackages.kio
       cider-2' # Apple Music client; wrapped with libpulse (see above)
       slack
-      teams-for-linux # official Linux client is discontinued; Electron wrapper
       dropbox # GUI client + tray; the daemon lives in the store, not ~/.dropbox-dist
       # RSS client that speaks Miniflux natively, so read state stays on the
       # server. Evolution's built-in RSS backend only takes
       # plain feed URLs -- it cannot talk to an aggregator, which would mean
       # two readers with separate read state.
       newsflash
-      libfido2 # fido2-{token,cred,assert}: teams-for-linux shells out to these for WebAuthn
       # OpenAI's ChatGPT desktop app, which carries the Codex app. Linux is a
       # public preview, shipped upstream only as .deb/.rpm; nixpkgs repackages
       # the official .deb (unfree, binary). From unstable, with the `codex` CLI
@@ -176,11 +174,6 @@ lib.mkMerge [
     fonts.fontconfig.enable = true;
 
     xdg.configFile."foot/foot.ini".source = ../config/foot/foot.ini;
-
-    # Security-key (WebAuthn) sign-in is opt-in (fixed upstream in 2.18.0, #802).
-    xdg.configFile."teams-for-linux/config.json".text = builtins.toJSON {
-      auth.webauthn.enabled = true;
-    };
 
     # A real cursor theme; without one Wayland apps fall back to the legacy
     # X11 cursor. DMS's cursor setting is left at "System Default".
