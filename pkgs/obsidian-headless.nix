@@ -2,7 +2,7 @@
 #
 # Belphemur/obsidian-headless is a Go implementation of obsidianmd's Node
 # client of the same name; this is the Go one, which is what the fleet runs.
-# Not in nixpkgs as of 26.05.
+# nixpkgs' `obsidian-headless` (26.11) is the Node client, not this one.
 #
 # Unlike the various community "obsidian-cli" tools, which only manipulate
 # vault files on disk, this speaks the actual Sync and Publish protocols --
