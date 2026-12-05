@@ -89,7 +89,7 @@ in
     # request; headless boxes just need the entries to exist remotely).
     # linux-only: the packages don't evaluate on darwin, and the mac is the
     # machine we ssh FROM, not into.
-    ++ lib.optionals pkgs.stdenv.isLinux [
+    ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
       pkgs.foot.terminfo # TERM=foot / foot-direct
       pkgs.ghostty.terminfo # TERM=xterm-ghostty
     ];

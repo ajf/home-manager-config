@@ -1,8 +1,8 @@
 { config, lib, pkgs, ... }:
 
 let
-  clip = if pkgs.stdenv.isDarwin then "pbcopy" else "wl-copy";
-  opener = if pkgs.stdenv.isDarwin then "open" else "xdg-open";
+  clip = if pkgs.stdenv.hostPlatform.isDarwin then "pbcopy" else "wl-copy";
+  opener = if pkgs.stdenv.hostPlatform.isDarwin then "open" else "xdg-open";
 
   tmux-1password = pkgs.tmuxPlugins.mkTmuxPlugin {
     pluginName = "tmux-1password";
@@ -135,7 +135,7 @@ in
   # A server started from a terminal inside the uwsm graphical session lives
   # in that session's cgroup and is killed when the session ends — linger
   # only protects user services, not session-scoped processes.
-  systemd.user.services.tmux = lib.mkIf pkgs.stdenv.isLinux {
+  systemd.user.services.tmux = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     Unit = {
       Description = "tmux server";
       # deliberately not tied to graphical-session.target

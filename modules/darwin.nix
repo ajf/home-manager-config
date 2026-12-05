@@ -1,6 +1,6 @@
 { config, lib, pkgs, ... }:
 
-lib.mkIf pkgs.stdenv.isDarwin {
+lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
   # Homebrew is retired on macOS: GUI apps and fonts come from nix too.
   # home-manager links .app bundles into ~/Applications/Home Manager Apps
   # and fonts into ~/Library/Fonts.

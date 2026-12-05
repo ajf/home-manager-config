@@ -26,6 +26,10 @@
     # claude-code, taken from it too).
     package = pkgsUnstable.neovim-unwrapped;
 
+    # Every plugin is Lua; no Python or Ruby remote plugins to host.
+    withPython3 = false;
+    withRuby = false;
+
     extraPackages = with pkgs; [ ripgrep fd ];
 
     # Inlined into the generated ~/.config/nvim/init.lua; the lua/ and after/

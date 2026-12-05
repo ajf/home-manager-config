@@ -9,7 +9,7 @@
 let
   vault = "${config.home.homeDirectory}/notes/personal";
   cfgDir =
-    if pkgs.stdenv.isDarwin
+    if pkgs.stdenv.hostPlatform.isDarwin
     then "Library/Application Support/obsidian"
     else ".config/obsidian";
 in

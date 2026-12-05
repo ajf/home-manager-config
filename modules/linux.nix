@@ -3,22 +3,6 @@
 let
   desktop = config.dotfiles.desktop.enable;
 
-  # 2.18.0 fixes the WebAuthn "security window" for passkey/security-key
-  # sign-in (upstream #802); drop this override once nixpkgs catches up.
-  teams-for-linux' = pkgs.teams-for-linux.overrideAttrs (old: rec {
-    version = "2.18.0";
-    src = pkgs.fetchFromGitHub {
-      owner = "IsmaelMartinez";
-      repo = "teams-for-linux";
-      tag = "v${version}";
-      hash = "sha256-Rw/NYfpwNQENCEHUzKQZWrM+nxvC3rCCtXnBZmQjIz4=";
-    };
-    npmDeps = pkgs.fetchNpmDeps {
-      inherit src;
-      hash = "sha256-MhaUtGkIoutibiu8Flmr8QqqxSEbI8gUJE4WuX9/1Ho=";
-    };
-  });
-
   # nixpkgs wraps cider-2 with libglvnd only; without libpulse Chromium's
   # audio service silently falls back to its fake null backend (playback
   # "works" but no sound). Drop once nixpkgs adds libpulseaudio itself.
@@ -38,7 +22,7 @@ let
   # ExecStart. They were previously written out separately, so changing the
   # package left the unit launching the old store path — the profile had the
   # new dms while the running service was still the old one.
-  dmsPkg = pkgsUnstable.dms-shell;
+  dmsPkg = pkgsUnstable.dux-shell;
 
   # VLC 3 is Qt 5.15, and its Qt interface hard-requires X11 for video
   # embedding -- it stays on XWayland even when handed QT_QPA_PLATFORM=wayland
@@ -90,7 +74,7 @@ in
 lib.mkMerge [
 
   # NixOS only (genericLinux covers Arch and friends, where this makes no sense)
-  (lib.mkIf (pkgs.stdenv.isLinux && !config.targets.genericLinux.enable) {
+  (lib.mkIf (pkgs.stdenv.hostPlatform.isLinux && !config.targets.genericLinux.enable) {
     # doas doesn't carry root's NIX_PATH, so a bare `doas nixos-rebuild`
     # can't find the nixos channel; this wrapper pins it explicitly.
     xdg.configFile."fish/functions/nixos-rebuild.fish".source =
@@ -98,7 +82,7 @@ lib.mkMerge [
   })
 
   # Graphical desktops only (Hyprland + DMS)
-  (lib.mkIf (pkgs.stdenv.isLinux && desktop) {
+  (lib.mkIf (pkgs.stdenv.hostPlatform.isLinux && desktop) {
     # Local ssh-agent is a desktop affair (1Password preferred, this unit as
     # fallback). Headless machines rely on forwarded agents, which the fish
     # snippet below would otherwise clobber with a dead socket path.
@@ -156,7 +140,7 @@ lib.mkMerge [
       kdePackages.kio
       cider-2' # Apple Music client; wrapped with libpulse (see above)
       slack
-      teams-for-linux' # official Linux client is discontinued; Electron wrapper
+      teams-for-linux # official Linux client is discontinued; Electron wrapper
       dropbox # GUI client + tray; the daemon lives in the store, not ~/.dropbox-dist
       # RSS client that speaks Miniflux natively, so read state stays on the
       # server. Evolution's built-in RSS backend only takes
@@ -193,7 +177,7 @@ lib.mkMerge [
 
     xdg.configFile."foot/foot.ini".source = ../config/foot/foot.ini;
 
-    # Security-key (WebAuthn) sign-in is opt-in; see the override comment above.
+    # Security-key (WebAuthn) sign-in is opt-in (fixed upstream in 2.18.0, #802).
     xdg.configFile."teams-for-linux/config.json".text = builtins.toJSON {
       auth.webauthn.enabled = true;
     };
@@ -201,6 +185,7 @@ lib.mkMerge [
     # A real cursor theme; without one Wayland apps fall back to the legacy
     # X11 cursor. DMS's cursor setting is left at "System Default".
     home.pointerCursor = {
+      enable = true;
       package = pkgs.adwaita-icon-theme;
       name = "Adwaita";
       size = 24;

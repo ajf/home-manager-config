@@ -37,7 +37,7 @@ in
   options.dotfiles.ssh.certAgentSocket = lib.mkOption {
     type = lib.types.str;
     default =
-      if pkgs.stdenv.isDarwin
+      if pkgs.stdenv.hostPlatform.isDarwin
       then "${config.home.homeDirectory}/.ssh/agent.sock"
       else "/run/user/1000/ssh-agent.socket";
     description = "Socket of the local cert-holding ssh-agent.";
