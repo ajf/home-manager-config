@@ -55,6 +55,17 @@ lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
   # is NOT gated, so op works without granting the terminal FDA.
   home.sessionVariables.OP_BIOMETRIC_UNLOCK_ENABLED = "true";
 
+  # nixpkgs' claude-code wrapper defaults CLAUDE_CODE_CERT_STORE=system, which
+  # on macOS means the keychain -- and the binary finds no usable roots there,
+  # so every API call dies with UNABLE_TO_GET_ISSUER_CERT_LOCALLY. nixpkgs
+  # knows ("darwin reads from the keychain but not the provided roots") and
+  # papers over it with NODE_EXTRA_CA_CERTS=$NIX_SSL_CERT_FILE, but only the
+  # sh-family nix profile exports NIX_SSL_CERT_FILE; fish never sees it, so
+  # the fallback never fires. The wrapper uses --set-default, so a value from
+  # the environment wins: use the roots the binary ships, exactly what an
+  # unwrapped install does. Linux keeps `system` -- /etc/ssl/certs works there.
+  home.sessionVariables.CLAUDE_CODE_CERT_STORE = "bundled";
+
   # Cert-holding ssh-agent on a stable socket — darwin twin of linux.nix's
   # systemd unit (launchd's own agent has an unpredictable socket path, and
   # 1Password's agent can't store certificates). The socket file survives
