@@ -73,14 +73,6 @@ let
 in
 lib.mkMerge [
 
-  # NixOS only (genericLinux covers Arch and friends, where this makes no sense)
-  (lib.mkIf (pkgs.stdenv.hostPlatform.isLinux && !config.targets.genericLinux.enable) {
-    # doas doesn't carry root's NIX_PATH, so a bare `doas nixos-rebuild`
-    # can't find the nixos channel; this wrapper pins it explicitly.
-    xdg.configFile."fish/functions/nixos-rebuild.fish".source =
-      ../config/fish/functions/nixos-rebuild.fish;
-  })
-
   # Graphical desktops only (Hyprland + DMS)
   (lib.mkIf (pkgs.stdenv.hostPlatform.isLinux && desktop) {
     # Local ssh-agent is a desktop affair (1Password preferred, this unit as
