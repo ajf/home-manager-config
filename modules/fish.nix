@@ -14,6 +14,17 @@
     '';
   };
 
+  # Where the local checkout of that identity flake lives, for `hm`
+  # (iterate against local dotfiles; dotfiles.path is the other half).
+  options.dotfiles.identityPath = lib.mkOption {
+    type = lib.types.str;
+    default = "${config.home.homeDirectory}/.config/home-manager-local";
+    description = ''
+      Absolute path to the local checkout of the identity flake. `hm`
+      switches from it with the dotfiles input overridden to dotfiles.path.
+    '';
+  };
+
   config = {
   programs.fish = {
     enable = true;
@@ -65,8 +76,11 @@
 
   xdg.configFile."fish/functions/fish_ssh_agent.fish".source =
     ../config/fish/functions/fish_ssh_agent.fish;
-  xdg.configFile."fish/functions/hm.fish".source =
-    ../config/fish/functions/hm.fish;
+  # hm.fish is a template too, for the two checkout paths.
+  xdg.configFile."fish/functions/hm.fish".text = builtins.replaceStrings
+    [ "@identityPath@" "@dotfilesPath@" ]
+    [ config.dotfiles.identityPath config.dotfiles.path ]
+    (builtins.readFile ../config/fish/functions/hm.fish);
 
   # hm-pull.fish is a template: the identity flake ref and username are
   # substituted in here rather than baked into the checked-in file, so this

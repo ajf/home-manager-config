@@ -260,6 +260,12 @@ hl.config({
     misc = {
         disable_hyprland_logo    = true,
         disable_splash_rendering = true,
+        -- If the lock screen dies ("oopsie daisy"), let a new one take over
+        -- instead of stranding the session. From a TTY, launch hyprlock on
+        -- the session (WAYLAND_DISPLAY + HYPRLAND_INSTANCE_SIGNATURE set) and
+        -- type the password, even if nothing is drawn yet. A DMS restart
+        -- alone did not recover it (2026-12-05).
+        allow_session_lock_restore = true,
     },
 })
 
