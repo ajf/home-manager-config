@@ -119,6 +119,10 @@ in
       nix-direnv.enable = true;
     };
 
+    # `nix develop` / `nix shell` drop into fish instead of bash; `-c` runs
+    # are untouched.
+    programs.nix-your-shell.enable = true;
+
     programs.starship = {
       enable = true;
       settings = builtins.fromTOML (builtins.readFile ../config/starship.toml);

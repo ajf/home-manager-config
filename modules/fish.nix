@@ -64,6 +64,14 @@
 
       set -x T_SESSION_USE_GIT_ROOT true
       set -x LIBPROC_HIDE_KERNEL 1
+
+      # Inside `nix develop`, NixOS's set-environment and fish_user_paths
+      # re-prepend the profile paths and shadow the dev shell's pinned
+      # tools (rustup's cargo over the flake's toolchain); put the dev
+      # shell's store paths back in front.
+      if set -q IN_NIX_SHELL
+          set -gx PATH (string match '/nix/store/*' $PATH) (string match -v '/nix/store/*' $PATH)
+      end
     '';
   };
 
