@@ -4,7 +4,7 @@
 # design: changing the rules is a dotfiles commit, not a session side effect.
 #
 # The mechanism is generic; the conventions themselves are not. Which tracker
-# holds the todo list, which vault holds memory, which host is canonical, what
+# holds the todo list, which vault holds memory, which hosts sync it, what
 # the runbooks are called -- that is all site-specific data, supplied by the
 # per-machine identity flake through this option, in the same spirit as
 # modules/step.nix. Keeping it out of here means this repo stays forkable and
@@ -32,8 +32,7 @@ in
           rather than tracking them in memory files or plan documents.
 
         ## Memory / knowledge
-        - Write memories through the normal Claude memory directories; on
-          <canonical-host> they are symlinked into the notes vault.
+        - Use the synchronized notes vault on participating hosts.
       '';
       description = ''
         Markdown written to ~/.claude/CLAUDE.md, which Claude Code loads as
@@ -47,9 +46,14 @@ in
     };
 
     memory = {
+      preserveExisting = lib.mkEnableOption ''
+        non-destructive activation for pre-existing direct memory links.
+        Leave all existing entries intact, including on removal of this option
+      '';
+
       vaultDir = lib.mkOption {
         type = lib.types.str;
-        default = "${config.home.homeDirectory}/notes/personal/claude-memory";
+        default = config.dotfiles.agents.memory.vaultDir or "${config.home.homeDirectory}/notes/personal/claude-memory";
         description = ''
           Directory in the notes vault holding the memory trees that
           memory.links point at. One definition, so every machine agrees on
@@ -105,7 +109,28 @@ in
       home.file.".claude/CLAUDE.md".text = cfg.conventions;
     })
 
-    (lib.mkIf (cfg.memory.links != [ ]) {
+    (lib.mkIf (cfg.memory.preserveExisting && cfg.memory.links != [ ]) {
+      # home.file refuses unmanaged links. Reconcile these without ever
+      # unlinking a path or creating an unsynced vault. ln -T also protects
+      # a directory created by another process after the existence check.
+      home.activation.ensureClaudeMemoryLinks =
+        lib.hm.dag.entryAfter [ "linkGeneration" ] (lib.concatMapStrings (l: ''
+          link=${lib.escapeShellArg "${config.home.homeDirectory}/.claude/projects/${mangle l.projectPath}/memory"}
+          target=${lib.escapeShellArg "${cfg.memory.vaultDir}/${l.vaultSubdir}"}
+          if [[ ! -f "$target/MEMORY.md" ]]; then
+            warnEcho "Claude memory: missing $target/MEMORY.md. Check vault sync and rerun Home Manager."
+          elif [[ -L "$link" && "$link" -ef "$target" ]]; then
+            :
+          elif [[ -e "$link" || -L "$link" ]]; then
+            warnEcho "Claude memory: keeping unexpected $link untouched. Review it before linking to $target."
+          else
+            run mkdir -p "$(dirname "$link")"
+            run ln -sT -- "$target" "$link"
+          fi
+        '') cfg.memory.links);
+    })
+
+    (lib.mkIf (!cfg.memory.preserveExisting && cfg.memory.links != [ ]) {
       home.file = lib.listToAttrs (map (l: {
         name = ".claude/projects/${mangle l.projectPath}/memory";
         value.source = config.lib.file.mkOutOfStoreSymlink

@@ -14,6 +14,7 @@
     ./modules/ghostty.nix
     ./modules/firefox.nix
     ./modules/obsidian.nix
+    ./modules/agents.nix
     ./modules/claude.nix
     ./modules/codex-remote.nix
     ./modules/wallpapers.nix
