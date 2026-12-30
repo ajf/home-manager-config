@@ -44,7 +44,10 @@ in
       Service = {
         ExecStart = "${config.programs.codex.package}/bin/codex app-server --remote-control --listen unix://";
         # The user manager's PATH is minimal; Codex runs the user's own tools.
+        # bubblewrap first: Codex's Linux sandbox needs `bwrap` on PATH, and
+        # without it the app-server starts but can't sandbox commands.
         Environment = "PATH=${lib.concatStringsSep ":" [
+          "${pkgs.bubblewrap}/bin"
           "${config.home.profileDirectory}/bin"
           "/etc/profiles/per-user/%u/bin"
           "/run/wrappers/bin"
