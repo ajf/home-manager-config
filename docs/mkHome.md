@@ -73,6 +73,7 @@ riding along as `extraModules`:
 |---|---|---|
 | `dotfiles.path` | `~/.config/home-manager` | Checkout location of this repo; out-of-store symlinks (configs that tools rewrite at runtime) resolve against it |
 | `dotfiles.desktop.enable` | from `mkHome` | Same switch as the `desktop` argument |
+| `dotfiles.codexRemote.enable` | `false` | Codex remote control as a systemd user service (Linux only); sign-in and pairing steps are in `modules/codex-remote.nix` |
 | `dotfiles.identity.{name,email,signingKey}` | `null` | Same values as the `identity` argument |
 | `dotfiles.workspace.root` | `"workspace"` | git-workspace root, relative to home |
 | `dotfiles.workspace.providers` | `[ ]` | Provider entries for `workspace.toml`, e.g. `{ provider = "github"; name = "you"; }` |
