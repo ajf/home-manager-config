@@ -15,6 +15,7 @@
     ./modules/firefox.nix
     ./modules/obsidian.nix
     ./modules/claude.nix
+    ./modules/codex-remote.nix
     ./modules/wallpapers.nix
     ./modules/obsidian-sync.nix
     ./modules/linux.nix
